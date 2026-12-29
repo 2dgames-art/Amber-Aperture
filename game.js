@@ -1200,7 +1200,7 @@
 
     ctx.fillStyle = '#2d1a0b';
     ctx.strokeStyle = PALETTE.amberGold;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.5 + 0.8 * Math.sin(game.time * 4);
     ctx.beginPath();
     ctx.arc(0, 0, 22, 0, TAU);
     ctx.fill();
@@ -1211,9 +1211,9 @@
     ctx.textAlign = 'center';
     ctx.fillText(s.id, 0, 4);
 
-    ctx.fillStyle = 'rgba(255, 220, 140, 0.75)';
+    ctx.fillStyle = 'rgba(255, 220, 140, 0.85)';
     ctx.font = '600 10px "Segoe UI", sans-serif';
-    ctx.fillText(`[${s.key}] +45°`, 0, 36);
+    ctx.fillText(`CLICK [${s.key}] +45°`, 0, 36);
     ctx.restore();
   }
 
