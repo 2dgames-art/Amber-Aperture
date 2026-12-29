@@ -313,6 +313,7 @@
     winOverlay: document.getElementById('winOverlay'),
     winEyebrow: document.getElementById('winEyebrow'),
     winTitle: document.getElementById('winTitle'),
+    winStars: document.getElementById('winStars'),
     winLight: document.getElementById('winLight'),
     winTime: document.getElementById('winTime'),
     winFact: document.getElementById('winFact'),
@@ -499,6 +500,8 @@
     game.state = GAME_STATE.WIN;
     audio.playWin();
     const pct = Math.round(clamp((game.timeRemaining / game.level.timeLimit) * 100, 0, 100));
+    const stars = pct >= 55 ? 3 : pct >= 28 ? 2 : 1;
+    ui.winStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     ui.winEyebrow.textContent = game.levelIndex === 0 ? 'Level I Complete' : 'Finale Complete';
     ui.winTitle.textContent = game.levelIndex === 0 ? 'Hollow Illuminated' : 'Vault Mastered';
     ui.winLight.textContent = `${pct}%`;
@@ -964,6 +967,32 @@
       ctx.lineTo(b.x2, b.y2);
       ctx.stroke();
 
+      // Animated directional flow dashes showing exact beam travel direction
+      const segLen = Math.hypot(b.x2 - b.x1, b.y2 - b.y1);
+      if (segLen > 36) {
+        const ang = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
+        const ux = Math.cos(ang);
+        const uy = Math.sin(ang);
+        const spacing = 64;
+        const travel = (game.time * 95) % spacing;
+        ctx.fillStyle = 'rgba(255, 252, 232, 0.85)';
+        for (let d = travel; d < segLen - 18; d += spacing) {
+          const px = b.x1 + ux * d;
+          const py = b.y1 + uy * d;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.moveTo(6, 0);
+          ctx.lineTo(-4, -4.5);
+          ctx.lineTo(-1.5, 0);
+          ctx.lineTo(-4, 4.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
       // Contact flare where beam strikes a surface
       const flare = ctx.createRadialGradient(b.x2, b.y2, 1, b.x2, b.y2, 10 + sharp * 8);
       flare.addColorStop(0, `rgba(255, 248, 220, ${alpha * 0.9})`);
@@ -1000,6 +1029,12 @@
     ctx.beginPath();
     ctx.arc(0, 0, 9, 0, TAU);
     ctx.fill();
+
+    // Clear "LIGHT START" label
+    ctx.fillStyle = PALETTE.amberCream;
+    ctx.font = '700 10px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('START', 0, 38);
     ctx.restore();
   }
 
@@ -1244,10 +1279,11 @@
       ctx.stroke();
     }
 
-    ctx.fillStyle = t.captured ? PALETTE.amberCream : 'rgba(255, 220, 140, 0.78)';
+    ctx.fillStyle = t.captured ? PALETTE.amberCream : t.lit ? PALETTE.amberGold : 'rgba(255, 220, 140, 0.8)';
     ctx.font = '700 11px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(t.captured ? `${t.label} ✓` : t.label, 0, t.r + 22);
+    const statusText = t.captured ? `${t.label} ✓` : t.lit ? `CAPTURING ${Math.round(t.progress * 100)}%` : `${t.label} · GOAL`;
+    ctx.fillText(statusText, 0, t.r + 22);
     ctx.restore();
   }
 
