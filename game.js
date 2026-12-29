@@ -315,6 +315,7 @@
     winTitle: document.getElementById('winTitle'),
     winLight: document.getElementById('winLight'),
     winTime: document.getElementById('winTime'),
+    winFact: document.getElementById('winFact'),
     nextLevelBtn: document.getElementById('nextLevelBtn'),
     winReplayBtn: document.getElementById('winReplayBtn'),
     winMenuBtn: document.getElementById('winMenuBtn'),
@@ -502,6 +503,9 @@
     ui.winTitle.textContent = game.levelIndex === 0 ? 'Hollow Illuminated' : 'Vault Mastered';
     ui.winLight.textContent = `${pct}%`;
     ui.winTime.textContent = formatTime(game.timeRemaining);
+    ui.winFact.textContent = game.levelIndex === 0
+      ? 'Discovery: Ammonites were spiral-shelled ocean creatures that vanished over 66 million years ago.'
+      : 'Discovery: Ancient amber resin preserves delicate dragonfly wings and ferns for tens of millions of years.';
     ui.nextLevelBtn.hidden = game.levelIndex >= 1;
     hideAllOverlays();
     ui.winOverlay.hidden = false;
@@ -1062,11 +1066,19 @@
       ctx.fillText('JAMMED', 0, 4);
     }
 
+    // Focus sweet-spot arc (shows players the optimal 62%-96% range)
+    const inSweet = ap.focus >= 0.62 && ap.focus <= 0.96;
+    ctx.strokeStyle = inSweet ? 'rgba(255, 240, 180, 0.72)' : 'rgba(234, 163, 54, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, ap.r + 6, -Math.PI * 0.5 + TAU * 0.62, -Math.PI * 0.5 + TAU * 0.96);
+    ctx.stroke();
+
     // Label below node
-    ctx.fillStyle = selected ? PALETTE.amberCream : PALETTE.amberGold;
+    ctx.fillStyle = inSweet ? PALETTE.amberCream : selected ? PALETTE.amberGold : 'rgba(255, 211, 102, 0.75)';
     ctx.font = '700 12px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`AP ${ap.id} · ${Math.round(ap.focus * 100)}%`, 0, ap.r + 24);
+    ctx.fillText(inSweet ? `AP ${ap.id} · ${Math.round(ap.focus * 100)}% ✓` : `AP ${ap.id} · ${Math.round(ap.focus * 100)}%`, 0, ap.r + 24);
     ctx.restore();
   }
 
