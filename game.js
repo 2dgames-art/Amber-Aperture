@@ -287,6 +287,7 @@
     muteBtn: document.getElementById('muteBtn'),
     iconSoundOn: document.getElementById('iconSoundOn'),
     iconSoundOff: document.getElementById('iconSoundOff'),
+    undoMirrorBtn: document.getElementById('undoMirrorBtn'),
     restartBtn: document.getElementById('restartBtn'),
     pauseBtn: document.getElementById('pauseBtn'),
     iconPause: document.getElementById('iconPause'),
@@ -351,6 +352,7 @@
     drips: [],
     particles: [],
     dust: [],
+    mirrorHistory: [],
     shakeMag: 0,
     warningText: '',
     keys: { up: false, down: false }
@@ -446,6 +448,7 @@
     ui.iconSoundOff.hidden = !audio.muted;
     ui.iconPause.hidden = game.state !== GAME_STATE.PAUSED;
     ui.iconPlay.hidden = game.state === GAME_STATE.PAUSED;
+    ui.undoMirrorBtn.disabled = game.state !== GAME_STATE.PLAYING || game.mirrorHistory.length === 0;
   }
 
   function startLevel(index) {
@@ -457,6 +460,7 @@
     game.timeRemaining = game.level.timeLimit;
     game.drips = [];
     game.particles = [];
+    game.mirrorHistory = [];
     game.shakeMag = 0;
     game.state = GAME_STATE.PLAYING;
     hideAllOverlays();
@@ -1306,11 +1310,26 @@
   function activateSwitch(sw) {
     const mirror = game.level.mirrors.find((m) => m.id === sw.mirrorId);
     if (!mirror) return;
+    game.mirrorHistory.push({ mirrorId: mirror.id, prevStep: mirror.step });
+    if (game.mirrorHistory.length > 24) game.mirrorHistory.shift();
     mirror.step = (mirror.step + 1) % 8;
     mirror.targetAngle = mirror.step * DEG45;
     sw.pulse = 1;
     spawnParticles(mirror.x, mirror.y, 10, PALETTE.amberGold);
     audio.playSwitch();
+    syncHUD();
+  }
+
+  function undoLastMirror() {
+    if (game.state !== GAME_STATE.PLAYING || game.mirrorHistory.length === 0) return;
+    const last = game.mirrorHistory.pop();
+    const mirror = game.level.mirrors.find((m) => m.id === last.mirrorId);
+    if (!mirror) return;
+    mirror.step = last.prevStep;
+    mirror.targetAngle = mirror.step * DEG45;
+    spawnParticles(mirror.x, mirror.y, 8, PALETTE.amberCream);
+    audio.playClick();
+    syncHUD();
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -1371,6 +1390,7 @@
       if (code === 'KeyF' && game.level.switches[0]) activateSwitch(game.level.switches[0]);
       if (code === 'KeyG' && game.level.switches[1]) activateSwitch(game.level.switches[1]);
       if (code === 'KeyH' && game.level.switches[2]) activateSwitch(game.level.switches[2]);
+      if (code === 'KeyZ') undoLastMirror();
     }
 
     if (code === 'KeyP' || code === 'Escape') {
@@ -1412,6 +1432,7 @@
   });
 
   ui.muteBtn.addEventListener('click', () => { audio.unlock(); audio.toggleMute(); syncHUD(); });
+  ui.undoMirrorBtn.addEventListener('click', () => { audio.unlock(); undoLastMirror(); });
   ui.restartBtn.addEventListener('click', () => startLevel(game.levelIndex));
   ui.pauseBtn.addEventListener('click', () => {
     if (game.state === GAME_STATE.PLAYING) pauseGame();
