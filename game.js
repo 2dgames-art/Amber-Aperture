@@ -6,10 +6,19 @@
   ===================================================================== */
   const TAU = Math.PI * 2;
   const MAX_HEALTH = 4;
+  const WIN_TARGET_SCORE = 5000;
   const STORAGE_BEST_KEY = 'amber_aperture_best_v1';
   const STORAGE_MUTE_KEY = 'amber_aperture_mute_v1';
   const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
   const PENTATONIC = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+
+  const GAME_STATE = Object.freeze({
+    MENU: 'menu',
+    PLAYING: 'playing',
+    PAUSED: 'paused',
+    WIN: 'win',
+    LOSE: 'lose'
+  });
 
   const PALETTE = {
     void: '#070608',
@@ -433,7 +442,7 @@
   };
 
   const game = {
-    mode: 'title', // 'title' | 'playing' | 'paused' | 'gameover'
+    mode: GAME_STATE.MENU, // GAME_STATE.MENU | PLAYING | PAUSED | WIN | LOSE
     time: 0,
     elapsed: 0,
     lastFrame: 0,
@@ -595,9 +604,13 @@
   }
 
   function updatePauseIcons() {
-    const paused = game.mode === 'paused';
+    const paused = game.mode === GAME_STATE.PAUSED;
     ui.iconPause.hidden = paused;
     ui.iconPlay.hidden = !paused;
+  }
+
+  function setGameState(nextState) {
+    game.mode = nextState;
   }
 
   function syncHUD() {
@@ -621,11 +634,11 @@
     const pct = Math.floor(clamp(game.flareCharge, 0, 100));
     ui.flareFill.style.width = pct + '%';
     const ready = pct >= 100;
-    ui.flareBtn.disabled = !ready || game.mode !== 'playing';
+    ui.flareBtn.disabled = !ready || game.mode !== GAME_STATE.PLAYING;
     ui.flareBtn.classList.toggle('ready', ready);
     ui.flareLabel.textContent = ready ? 'FLARE READY' : 'FLARE ' + pct + '%';
 
-    ui.hud.classList.toggle('hud-hidden', game.mode === 'title');
+    ui.hud.classList.toggle('hud-hidden', game.mode === GAME_STATE.MENU);
     updateMuteIcons();
     updatePauseIcons();
   }
@@ -654,7 +667,7 @@
     audio.unlock();
     audio.playClick();
 
-    game.mode = 'playing';
+    setGameState(GAME_STATE.PLAYING);
     game.elapsed = 0;
     game.hitstop = 0;
     game.shakeMag = 0;
@@ -707,16 +720,16 @@
   }
 
   function pauseGame() {
-    if (game.mode !== 'playing') return;
-    game.mode = 'paused';
+    if (game.mode !== GAME_STATE.PLAYING) return;
+    setGameState(GAME_STATE.PAUSED);
     ui.pauseOverlay.hidden = false;
     audio.playClick();
     syncHUD();
   }
 
   function resumeGame() {
-    if (game.mode !== 'paused') return;
-    game.mode = 'playing';
+    if (game.mode !== GAME_STATE.PAUSED) return;
+    setGameState(GAME_STATE.PLAYING);
     game.lastFrame = performance.now();
     ui.pauseOverlay.hidden = true;
     audio.playClick();
@@ -724,7 +737,7 @@
   }
 
   function returnToTitle() {
-    game.mode = 'title';
+    setGameState(GAME_STATE.MENU);
     game.irisTarget = 0.48;
     game.entities = [];
     game.telegraphs = [];
@@ -739,8 +752,46 @@
     syncHUD();
   }
 
+  function triggerGameWin() {
+    setGameState(GAME_STATE.WIN);
+    game.irisTarget = 1.0;
+    game.shakeMag = 8;
+    game.flashAlpha = 0.38;
+    game.flashColor = PALETTE.goldCream;
+    game.entities = [];
+    game.telegraphs = [];
+    game.spawnQueue = [];
+    spawnRing(view.ringRadius * 0.4, view.spawnRadius * 0.9, PALETTE.goldCream, 4, 0.7);
+    audio.playPrism();
+
+    if (game.score > game.bestScore || game.newRecord) {
+      if (game.score > game.bestScore) game.bestScore = game.score;
+      game.newRecord = true;
+      safeStorageSet(STORAGE_BEST_KEY, game.bestScore);
+    }
+
+    ui.gameOverKicker.textContent = 'Aperture Perfected';
+    ui.finalScore.textContent = game.score.toLocaleString();
+    ui.recordBadge.hidden = !game.newRecord;
+    ui.statBest.textContent = game.bestScore.toLocaleString();
+    ui.statWave.textContent = toRoman(game.wave);
+    ui.statCaught.textContent = String(game.caughtCount);
+    ui.statBlocked.textContent = String(game.blockedCount);
+    ui.statCombo.textContent = 'x' + game.maxCombo;
+    ui.statFlares.textContent = String(game.flaresUsed);
+
+    setTimeout(() => {
+      if (game.mode === GAME_STATE.WIN) {
+        ui.gameOverOverlay.hidden = false;
+        syncHUD();
+      }
+    }, 450);
+
+    syncHUD();
+  }
+
   function triggerGameOver() {
-    game.mode = 'gameover';
+    setGameState(GAME_STATE.LOSE);
     game.irisTarget = 0.08;
     game.shakeMag = 16;
     game.flashAlpha = 0.35;
@@ -764,7 +815,7 @@
 
     // Slight dramatic delay so player sees the shatter burst
     setTimeout(() => {
-      if (game.mode === 'gameover') {
+      if (game.mode === GAME_STATE.LOSE) {
         ui.gameOverOverlay.hidden = false;
         syncHUD();
       }
@@ -777,7 +828,7 @@
      SOLAR FLARE ABILITY
   ===================================================================== */
   function triggerSolarFlare() {
-    if (game.mode !== 'playing' || game.flareCharge < 100) return;
+    if (game.mode !== GAME_STATE.PLAYING || game.flareCharge < 100) return;
 
     game.flareCharge = 0;
     game.flaresUsed += 1;
@@ -1258,6 +1309,10 @@
     }
 
     if (hudDirty) syncHUD();
+    if (game.score >= WIN_TARGET_SCORE && game.mode === GAME_STATE.PLAYING) {
+      triggerGameWin();
+      return;
+    }
     updateFX(dt);
   }
 
@@ -1281,7 +1336,7 @@
     const cx = view.cx;
     const cy = view.cy;
     const R = view.ringRadius;
-    const spinBoost = game.mode === 'playing' ? 1 + (game.wave - 1) * 0.14 : 0.45;
+    const spinBoost = game.mode === GAME_STATE.PLAYING ? 1 + (game.wave - 1) * 0.14 : 0.45;
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -1367,7 +1422,7 @@
     ctx.restore();
 
     // Circular Solar Flare charge ring hugging the inside
-    if (game.mode !== 'title') {
+    if (game.mode !== GAME_STATE.MENU) {
       const chargeFrac = clamp(game.flareCharge / 100, 0, 1);
       if (chargeFrac > 0) {
         ctx.save();
@@ -1390,7 +1445,7 @@
     const petalRadius = R * 0.34;
     for (let i = 0; i < MAX_HEALTH; i++) {
       const a = (i / MAX_HEALTH) * TAU - Math.PI / 2 + game.time * 0.22;
-      const active = i < game.health || game.mode === 'title';
+      const active = i < game.health || game.mode === GAME_STATE.MENU;
       ctx.save();
       ctx.translate(Math.cos(a) * petalRadius, Math.sin(a) * petalRadius);
       ctx.rotate(a + Math.PI / 4);
@@ -1755,7 +1810,32 @@
     }
   }
 
+  function update(dt) {
+    game.time += dt;
+    updateMotes(dt);
+
+    switch (game.mode) {
+      case GAME_STATE.MENU:
+        updateTitleAmbient(dt);
+        updateFX(dt);
+        break;
+      case GAME_STATE.PLAYING:
+        updatePlaying(dt);
+        break;
+      case GAME_STATE.PAUSED:
+        // Keep the scene frozen while paused
+        break;
+      case GAME_STATE.WIN:
+      case GAME_STATE.LOSE:
+        game.irisOpen = lerp(game.irisOpen, game.irisTarget, Math.min(1, dt * 3.5));
+        updateFX(dt);
+        break;
+    }
+  }
+
   function render() {
+    ctx.clearRect(0, 0, view.width, view.height);
+
     ctx.save();
     ctx.translate(game.shakeX, game.shakeY);
 
@@ -1785,19 +1865,7 @@
     game.lastFrame = now;
     const dt = clamp(rawDt, 0.001, 0.05);
 
-    game.time += dt;
-    updateMotes(dt);
-
-    if (game.mode === 'title') {
-      updateTitleAmbient(dt);
-      updateFX(dt);
-    } else if (game.mode === 'playing') {
-      updatePlaying(dt);
-    } else if (game.mode === 'gameover') {
-      game.irisOpen = lerp(game.irisOpen, game.irisTarget, Math.min(1, dt * 3.5));
-      updateFX(dt);
-    }
-
+    update(dt);
     render();
     requestAnimationFrame(loop);
   }
@@ -1831,7 +1899,7 @@
     aimAtClientPoint(e.clientX, e.clientY);
     // Clicking the glowing central iris triggers Solar Flare when charged
     // without causing accidental triggers while dragging/aiming outside.
-    if (game.mode === 'playing' && game.flareCharge >= 100 && dx * dx + dy * dy <= (view.ringRadius * 0.98) ** 2) {
+    if (game.mode === GAME_STATE.PLAYING && game.flareCharge >= 100 && dx * dx + dy * dy <= (view.ringRadius * 0.98) ** 2) {
       triggerSolarFlare();
     }
   });
@@ -1846,24 +1914,24 @@
       input.right = true;
       input.usingKeyboard = true;
     } else if (code === 'Space') {
-      if (game.mode === 'playing') {
+      if (game.mode === GAME_STATE.PLAYING) {
         e.preventDefault();
         triggerSolarFlare();
-      } else if (game.mode === 'title' || game.mode === 'gameover') {
+      } else if (game.mode === GAME_STATE.MENU || game.mode === GAME_STATE.WIN || game.mode === GAME_STATE.LOSE) {
         e.preventDefault();
         startNewGame();
-      } else if (game.mode === 'paused') {
+      } else if (game.mode === GAME_STATE.PAUSED) {
         e.preventDefault();
         resumeGame();
       }
     } else if (code === 'KeyP' || code === 'Escape') {
-      if (game.mode === 'playing') pauseGame();
-      else if (game.mode === 'paused') resumeGame();
+      if (game.mode === GAME_STATE.PLAYING) pauseGame();
+      else if (game.mode === GAME_STATE.PAUSED) resumeGame();
     } else if (code === 'KeyM') {
       audio.unlock();
       audio.toggleMute();
       updateMuteIcons();
-    } else if (code === 'KeyR' && (game.mode === 'playing' || game.mode === 'paused' || game.mode === 'gameover')) {
+    } else if (code === 'KeyR' && (game.mode === GAME_STATE.PLAYING || game.mode === GAME_STATE.PAUSED || game.mode === GAME_STATE.WIN || game.mode === GAME_STATE.LOSE)) {
       startNewGame();
     }
   });
@@ -1875,7 +1943,7 @@
 
   // Auto-pause on tab hide so players never lose lives unfairly
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && game.mode === 'playing') {
+    if (document.hidden && game.mode === GAME_STATE.PLAYING) {
       pauseGame();
     }
   });
@@ -1905,8 +1973,8 @@
 
   ui.pauseBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (game.mode === 'playing') pauseGame();
-    else if (game.mode === 'paused') resumeGame();
+    if (game.mode === GAME_STATE.PLAYING) pauseGame();
+    else if (game.mode === GAME_STATE.PAUSED) resumeGame();
   });
 
   /* =====================================================================
