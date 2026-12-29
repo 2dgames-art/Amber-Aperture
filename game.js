@@ -1509,11 +1509,13 @@
 
   // UI Button bindings
   ui.playBtn.addEventListener('click', () => startLevel(0));
-  ui.levelsBtn.addEventListener('click', () => {
-    audio.playClick();
-    hideAllOverlays();
-    ui.levelsOverlay.hidden = false;
-  });
+  if (ui.levelsBtn) {
+    ui.levelsBtn.addEventListener('click', () => {
+      audio.playClick();
+      hideAllOverlays();
+      ui.levelsOverlay.hidden = false;
+    });
+  }
   ui.levelsBackBtn.addEventListener('click', showMenu);
   ui.instructionsBtn.addEventListener('click', () => {
     audio.playClick();
