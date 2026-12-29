@@ -175,7 +175,7 @@
         index: 0,
         roman: 'I',
         name: 'Sunlit Hollow',
-        timeLimit: 90,
+        timeLimit: 25,
         hasHazards: false,
         hint: 'Focus aperture 1 (Q/E or scroll) and click S1 & S2 to rotate mirrors 45°',
         crystals: [
@@ -217,7 +217,7 @@
       index: 1,
       roman: 'II',
       name: 'The Resin Vault',
-      timeLimit: 68,
+      timeLimit: 120,
       hasHazards: true,
       hint: 'Watch for falling resin drips! Click a jammed aperture to crack it free',
       crystals: [
