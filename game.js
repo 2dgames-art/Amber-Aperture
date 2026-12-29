@@ -1488,6 +1488,12 @@
       if (code === 'KeyZ') undoLastMirror();
     }
 
+    if (code === 'Space' && game.state === GAME_STATE.WIN && game.levelIndex === 0) {
+      e.preventDefault();
+      startLevel(1);
+      return;
+    }
+
     if (code === 'KeyP' || code === 'Escape') {
       if (game.state === GAME_STATE.PLAYING) pauseGame();
       else if (game.state === GAME_STATE.PAUSED) resumeGame();
