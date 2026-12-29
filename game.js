@@ -11,6 +11,7 @@
   const MAX_BOUNCES = 6;
   const MAX_RAY_DIST = 1600;
   const MUTE_KEY = 'amber_aperture_cavern_mute_v1';
+  const LEVEL1_DONE_KEY = 'amber_aperture_level1_done_v1';
 
   const GAME_STATE = Object.freeze({
     MENU: 'menu',
@@ -301,6 +302,9 @@
     levelsOverlay: document.getElementById('levelsOverlay'),
     levelsBackBtn: document.getElementById('levelsBackBtn'),
     levelCards: Array.from(document.querySelectorAll('.level-card')),
+    level2Card: document.getElementById('level2Card'),
+    level2Badge: document.getElementById('level2Badge'),
+    level2Desc: document.getElementById('level2Desc'),
 
     instructionsOverlay: document.getElementById('instructionsOverlay'),
     instructionsBackBtn: document.getElementById('instructionsBackBtn'),
@@ -346,6 +350,7 @@
   const game = {
     state: GAME_STATE.MENU,
     levelIndex: 0,
+    level1Completed: safeGet(LEVEL1_DONE_KEY, '0') === '1',
     level: createLevelData(0),
     selectedAperture: 0,
     timeRemaining: 90,
@@ -454,7 +459,19 @@
     ui.undoMirrorBtn.disabled = game.state !== GAME_STATE.PLAYING || game.mirrorHistory.length === 0;
   }
 
+  function syncLevelLocks() {
+    const unlocked = game.level1Completed;
+    ui.level2Card.disabled = !unlocked;
+    ui.level2Card.style.opacity = unlocked ? '1' : '0.55';
+    ui.level2Card.style.cursor = unlocked ? 'pointer' : 'not-allowed';
+    ui.level2Badge.textContent = unlocked ? 'Level II · Unlocked' : 'Level II · Locked';
+    ui.level2Desc.textContent = unlocked
+      ? 'High-pressure finale with 3 aperture nodes, complex mirror bounces, moving hardening resin drips, aperture jamming, and a shorter timer.'
+      : 'Complete Level I (Sunlit Hollow) first to unlock this high-pressure cavern.';
+  }
+
   function startLevel(index) {
+    if (index === 1 && !game.level1Completed) return;
     audio.unlock();
     audio.playClick();
     game.levelIndex = clamp(index, 0, 1);
@@ -500,10 +517,15 @@
   function triggerWin() {
     game.state = GAME_STATE.WIN;
     audio.playWin();
+    if (game.levelIndex === 0) {
+      game.level1Completed = true;
+      safeSet(LEVEL1_DONE_KEY, '1');
+      syncLevelLocks();
+    }
     const pct = Math.round(clamp((game.timeRemaining / game.level.timeLimit) * 100, 0, 100));
     const stars = pct >= 55 ? 3 : pct >= 28 ? 2 : 1;
     ui.winStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-    ui.winEyebrow.textContent = game.levelIndex === 0 ? 'Level I Complete' : 'Finale Complete';
+    ui.winEyebrow.textContent = game.levelIndex === 0 ? 'Level 1 Completed Successfully!' : 'Finale Complete';
     ui.winTitle.textContent = game.levelIndex === 0 ? 'Hollow Illuminated' : 'Vault Mastered';
     ui.winLight.textContent = `${pct}%`;
     ui.winTime.textContent = formatTime(game.timeRemaining);
@@ -511,7 +533,7 @@
       ? 'Discovery: Ammonites were spiral-shelled ocean creatures that vanished over 66 million years ago.'
       : 'Discovery: Ancient amber resin preserves delicate dragonfly wings and ferns for tens of millions of years.';
     ui.levelDoneBtn.hidden = game.levelIndex !== 0;
-    ui.levelDoneBtn.textContent = 'Level 1 Completed ✓';
+    ui.levelDoneBtn.textContent = 'Level 1 Completed Successfully ✓';
     ui.nextLevelBtn.textContent = 'Next: Level 2';
     ui.nextLevelBtn.hidden = game.levelIndex >= 1;
     hideAllOverlays();
@@ -1527,6 +1549,7 @@
   ===================================================================== */
   initDust();
   resize();
+  syncLevelLocks();
   traceLightBeams();
   syncHUD();
   requestAnimationFrame(loop);
