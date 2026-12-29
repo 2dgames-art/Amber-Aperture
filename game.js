@@ -295,7 +295,8 @@
     iconPlay: document.getElementById('iconPlay'),
 
     menuOverlay: document.getElementById('menuOverlay'),
-    playBtn: document.getElementById('playBtn'),
+    playLevel1Btn: document.getElementById('playLevel1Btn'),
+    playLevel2Btn: document.getElementById('playLevel2Btn'),
     levelsBtn: document.getElementById('levelsBtn'),
     instructionsBtn: document.getElementById('instructionsBtn'),
 
@@ -460,18 +461,15 @@
   }
 
   function syncLevelLocks() {
-    const unlocked = game.level1Completed;
-    ui.level2Card.disabled = !unlocked;
-    ui.level2Card.style.opacity = unlocked ? '1' : '0.55';
-    ui.level2Card.style.cursor = unlocked ? 'pointer' : 'not-allowed';
-    ui.level2Badge.textContent = unlocked ? 'Level II · Unlocked' : 'Level II · Locked';
-    ui.level2Desc.textContent = unlocked
-      ? 'High-pressure finale with 3 aperture nodes, complex mirror bounces, moving hardening resin drips, aperture jamming, and a shorter timer.'
-      : 'Complete Level I (Sunlit Hollow) first to unlock this high-pressure cavern.';
+    if (!ui.level2Card) return;
+    ui.level2Card.disabled = false;
+    ui.level2Card.style.opacity = '1';
+    ui.level2Card.style.cursor = 'pointer';
+    ui.level2Badge.textContent = 'Level II';
+    ui.level2Desc.textContent = 'High-pressure finale with 3 aperture nodes, complex mirror bounces, moving hardening resin drips, aperture jamming, and a 2-minute timer.';
   }
 
   function startLevel(index) {
-    if (index === 1 && !game.level1Completed) return;
     if (game.autoNextTimer) {
       clearTimeout(game.autoNextTimer);
       game.autoNextTimer = null;
@@ -1536,7 +1534,8 @@
   window.addEventListener('resize', resize);
 
   // UI Button bindings
-  ui.playBtn.addEventListener('click', () => startLevel(0));
+  ui.playLevel1Btn.addEventListener('click', () => startLevel(0));
+  ui.playLevel2Btn.addEventListener('click', () => startLevel(1));
   if (ui.levelsBtn) {
     ui.levelsBtn.addEventListener('click', () => {
       audio.playClick();
