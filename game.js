@@ -509,6 +509,7 @@
     ui.winFact.textContent = game.levelIndex === 0
       ? 'Discovery: Ammonites were spiral-shelled ocean creatures that vanished over 66 million years ago.'
       : 'Discovery: Ancient amber resin preserves delicate dragonfly wings and ferns for tens of millions of years.';
+    ui.nextLevelBtn.textContent = 'Level 2';
     ui.nextLevelBtn.hidden = game.levelIndex >= 1;
     hideAllOverlays();
     ui.winOverlay.hidden = false;
