@@ -472,6 +472,10 @@
 
   function startLevel(index) {
     if (index === 1 && !game.level1Completed) return;
+    if (game.autoNextTimer) {
+      clearTimeout(game.autoNextTimer);
+      game.autoNextTimer = null;
+    }
     audio.unlock();
     audio.playClick();
     game.levelIndex = clamp(index, 0, 1);
@@ -539,6 +543,16 @@
     hideAllOverlays();
     ui.winOverlay.hidden = false;
     syncHUD();
+
+    // Automatically advance to Level 2 shortly after completing Level 1
+    if (game.autoNextTimer) clearTimeout(game.autoNextTimer);
+    if (game.levelIndex === 0) {
+      game.autoNextTimer = setTimeout(() => {
+        if (game.state === GAME_STATE.WIN && game.levelIndex === 0) {
+          startLevel(1);
+        }
+      }, 1600);
+    }
   }
 
   function triggerLose() {
