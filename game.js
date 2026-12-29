@@ -1496,6 +1496,10 @@
       e.preventDefault();
       startLevel(game.state === GAME_STATE.MENU ? 0 : game.levelIndex);
       return;
+    } else if (code === 'Space' && game.state === GAME_STATE.PAUSED) {
+      e.preventDefault();
+      resumeGame();
+      return;
     }
 
     if (code === 'KeyP' || code === 'Escape') {
