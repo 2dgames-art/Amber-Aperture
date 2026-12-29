@@ -959,6 +959,15 @@
       ctx.moveTo(b.x1, b.y1);
       ctx.lineTo(b.x2, b.y2);
       ctx.stroke();
+
+      // Contact flare where beam strikes a surface
+      const flare = ctx.createRadialGradient(b.x2, b.y2, 1, b.x2, b.y2, 10 + sharp * 8);
+      flare.addColorStop(0, `rgba(255, 248, 220, ${alpha * 0.9})`);
+      flare.addColorStop(1, 'rgba(255, 209, 102, 0)');
+      ctx.fillStyle = flare;
+      ctx.beginPath();
+      ctx.arc(b.x2, b.y2, 10 + sharp * 8, 0, TAU);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -1239,6 +1248,18 @@
       ctx.lineTo(sp.x, 74);
       ctx.closePath();
       ctx.fill();
+
+      // Warning bulge & glow 0.8s before releasing a resin drip
+      if (sp.timer <= 0.8) {
+        const warn = 1 - Math.max(0, sp.timer) / 0.8;
+        ctx.save();
+        ctx.fillStyle = PALETTE.hazard;
+        ctx.globalAlpha = 0.45 + warn * 0.55;
+        ctx.beginPath();
+        ctx.arc(sp.x, 74, 3 + warn * 6.5, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     for (const d of game.drips) {
