@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Amber Aperture — a dark and golden 2D arcade precision-shutter game built with vanilla HTML, CSS, and JavaScript." />
+  <title>Amber Aperture</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell" id="gameShell">
+    <canvas id="gameCanvas" aria-label="Amber Aperture game canvas"></canvas>
+
+    <!-- Minimal top HUD shown during active play -->
+    <header class="hud" id="hud" aria-live="polite">
+      <div class="hud-group hud-left">
+        <div class="hud-stat">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hudScore">0</span>
+        </div>
+        <div class="hud-divider" aria-hidden="true"></div>
+        <div class="hud-stat">
+          <span class="hud-label">Best</span>
+          <span class="hud-value hud-value-muted" id="hudBest">0</span>
+        </div>
+        <div class="combo-badge" id="comboBadge" hidden>
+          <span id="comboText">x2</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-stat hud-stat-center">
+          <span class="hud-label">Phase</span>
+          <span class="hud-value hud-phase" id="hudWave">I</span>
+        </div>
+        <div class="core-pips" id="corePips" aria-label="Core integrity">
+          <span class="core-pip active"></span>
+          <span class="core-pip active"></span>
+          <span class="core-pip active"></span>
+          <span class="core-pip active"></span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <button class="flare-btn" id="flareBtn" type="button" disabled title="Solar Flare (Space or Click)">
+          <span class="flare-fill" id="flareFill"></span>
+          <span class="flare-label" id="flareLabel">FLARE 0%</span>
+        </button>
+
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="Toggle sound" title="Sound (M)">
+          <svg class="icon-svg" id="iconSoundOn" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+          </svg>
+          <svg class="icon-svg" id="iconSoundOff" viewBox="0 0 24 24" aria-hidden="true" hidden>
+            <path d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path d="M22 9l-6 6" />
+            <path d="M16 9l6 6" />
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause game" title="Pause (P)">
+          <svg class="icon-svg" id="iconPause" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5v14" />
+            <path d="M15 5v14" />
+          </svg>
+          <svg class="icon-svg" id="iconPlay" viewBox="0 0 24 24" aria-hidden="true" hidden>
+            <path d="M8 5l11 7-11 7V5z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Diegetic phase banner -->
+    <div class="wave-banner" id="waveBanner" aria-live="polite" hidden>
+      <span class="wave-banner-kicker">Aperture Widens</span>
+      <span class="wave-banner-title" id="waveBannerTitle">Phase II</span>
+    </div>
+
+    <!-- Brief inline hint on start of first run -->
+    <div class="control-toast" id="controlToast" hidden>
+      Aim with Mouse, Touch, or ← → &nbsp;·&nbsp; Space triggers Solar Flare
+    </div>
+
+    <!-- Start / Title Screen -->
+    <section class="overlay overlay-title" id="startOverlay" aria-label="Start screen">
+      <div class="title-card">
+        <div class="emblem" aria-hidden="true">
+          <span class="emblem-ring emblem-ring-outer"></span>
+          <span class="emblem-ring emblem-ring-inner"></span>
+          <span class="emblem-core"></span>
+        </div>
+
+        <p class="eyebrow">Gilded Optics Arcade</p>
+        <h1 class="game-title">Amber<br /><span>Aperture</span></h1>
+
+        <div class="legend-row">
+          <div class="legend-chip">
+            <span class="legend-swatch swatch-amber" aria-hidden="true"></span>
+            <span class="legend-text"><strong>Guide</strong> gold into the open gate</span>
+          </div>
+          <div class="legend-chip">
+            <span class="legend-swatch swatch-cinder" aria-hidden="true"></span>
+            <span class="legend-text"><strong>Block</strong> embers with the brass shield</span>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-primary" id="startBtn" type="button">
+            <span>Enter Chamber</span>
+          </button>
+        </div>
+
+        <div class="meta-row">
+          <span>Best Score: <strong id="titleBest">0</strong></span>
+          <span class="meta-dot" aria-hidden="true">•</span>
+          <span>Mouse / Touch / A–D / ←–→</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section class="overlay" id="pauseOverlay" hidden aria-label="Paused">
+      <div class="modal-card">
+        <p class="eyebrow">Shutter Locked</p>
+        <h2 class="modal-title">Paused</h2>
+        <div class="modal-actions">
+          <button class="btn-primary" id="resumeBtn" type="button"><span>Resume</span></button>
+          <button class="btn-secondary" id="pauseRestartBtn" type="button">Restart</button>
+          <button class="btn-ghost" id="pauseMenuBtn" type="button">Title Screen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section class="overlay" id="gameOverOverlay" hidden aria-label="Game over">
+      <div class="modal-card modal-results">
+        <p class="eyebrow" id="gameOverKicker">Iris Collapsed</p>
+        <h2 class="modal-title">Final Exposure</h2>
+
+        <div class="final-score-wrap">
+          <span class="final-score-label">Score</span>
+          <span class="final-score" id="finalScore">0</span>
+          <span class="record-badge" id="recordBadge" hidden>New Record</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <span class="stat-tile-label">Best</span>
+            <span class="stat-tile-value" id="statBest">0</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-tile-label">Phase</span>
+            <span class="stat-tile-value" id="statWave">I</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-tile-label">Gold Caught</span>
+            <span class="stat-tile-value" id="statCaught">0</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-tile-label">Blocked</span>
+            <span class="stat-tile-value" id="statBlocked">0</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-tile-label">Peak Combo</span>
+            <span class="stat-tile-value" id="statCombo">x1</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-tile-label">Flares Used</span>
+            <span class="stat-tile-value" id="statFlares">0</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-primary" id="retryBtn" type="button"><span>Play Again</span></button>
+          <button class="btn-ghost" id="menuBtn" type="button">Title Screen</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
